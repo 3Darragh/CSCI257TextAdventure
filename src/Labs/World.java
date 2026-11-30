@@ -39,12 +39,10 @@ public class World {
 		World.livingRoom.setExit(bedRoom, Direction.UP);
 		
 		// ----- Create Items.
-		Item officeKey = new OfficeKey();
 		Item musicBox = new Item ("musicbox", Item.g_NOTHEAVY);
 		Item couch = new Item("couch", Item.g_HEAVY);
 		
 		// ----- Add Items.
-		World.livingRoom.addItem(officeKey.getName(), officeKey);
 		World.livingRoom.addItem(musicBox.getName(), musicBox);
 		World.livingRoom.addItem(couch.getName(), couch);
 
