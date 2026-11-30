@@ -53,4 +53,8 @@ public class NPC {
             return 0;
         }
     }
+    
+    public String give(Item pItem) {
+    	return this + "does not want the " + pItem + ".";
+    }
 }
