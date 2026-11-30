@@ -16,6 +16,7 @@ public class Game {
 	public static boolean isRunning = true;
 		
 	public static void runGame(String pInput) {
+		// Trims and formats command.
 		String input = pInput.toLowerCase().trim();
 		input = input.replaceAll("\\b(?:to|the)\\s+", "");
 		if (input.isEmpty()) {
@@ -23,19 +24,22 @@ public class Game {
 			return;
 		}
 
+		// Splits the input and derives the action and argument.
 		String[] splitInput = input.split("\\s+");
 		String action = splitInput[0];
 		String argument = splitInput.length > 1 ? splitInput[1] : "";
 
+		// If there is no argument, and it isn't a special command.
 		if (argument.isEmpty()
 				&& !action.equals("save")
 				&& !action.equals("load")
 				&& !action.equals("inventory")
 				&& !action.equals("exit")) {
-			state = "All commands require an argument.";
+			state = "Most commands require an argument.";
 			return;
 		}
 
+		// Switch between all usable arguments.
 		switch (action) {
 			case "exit" -> {
 				isRunning = false;
@@ -51,6 +55,8 @@ public class Game {
 			case "inventory" -> state = getInventoryText();
 			case "save" -> state = saveGame();
 			case "load" -> state = loadGame();
+			case "give" -> state = giveItem(splitInput[1], splitInput[2]);
+			
 			default -> state = "Unknown command.";
 		}
 	}
@@ -85,6 +91,13 @@ public class Game {
 	    }
 	}
 	
+	// Give the item to the NPC.
+	public static String giveItem(Item pItem, NPC pNPC) {
+		NPC npc = currentRoom.getNPC(pNPC.getName());
+		npc.give(pItem);
+		return "You have given " + pItem.getName() + " to " + pNPC.getName();
+	}
+	
 	// Take an item from currentRoom to inventory.
 	public static String takeItem(String pItemName) {
 	    Item item = currentRoom.getItem(pItemName);
@@ -103,7 +116,7 @@ public class Game {
 	public static void addInventoryItem(Item pItem) {
 		inventory.put(pItem.getName(), pItem);
 	}
-
+	
 	public static String useItem(String pItemName) {
 		Item item = inventory.get(pItemName);
 		if (item == null) {
@@ -131,6 +144,18 @@ public class Game {
 		NPC npc = currentRoom.getNPC(pNPC);
 		return npc == null ? "Could not find " + pNPC + " in " + currentRoom.getName() + "." : npc.talk();
 	}
+	
+
+	public static String giveItem(String pItem, String pNPC) {
+		NPC npc = currentRoom.getNPC(pNPC);
+		Item item = getActionItem(pItem);
+		if (npc == null || item == null) {
+			return "Could not find one of the " + pNPC + " or the " + pItem + " in this room.";
+		} else {
+			return npc.give(item);
+		}
+	}
+
 
 	private static Item getActionItem(String pItemName) {
 		Item item = currentRoom.getItem(pItemName);
