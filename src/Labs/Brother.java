@@ -1,8 +1,28 @@
 package Labs;
 
 public class Brother extends NPC {
+	boolean hasOrb;
+	
     public Brother() {
         super("brother");
+        hasOrb = false;
+    }
+    
+    @Override
+    public String give(Item pItem) {
+    	if (!pItem.equals(Game.inventory.get("orb"))) {
+    		return "Your brother does not want " + pItem + ". \nHe only wants the orb.";
+    	} else if (!Game.inventory.containsKey("orb")) {
+    		
+    		return "You need to get the orb before you can give it to him.";
+    	} else {
+        	hasOrb = true;
+        	Game.inventory.remove("orb");
+        	
+    		Item officeKey = new OfficeKey();
+    		Game.inventory.put(officeKey.getName(), officeKey);
+    		return "You have given your brother the " + pItem + ".";
+    	}
     }
 
     @Override
@@ -29,6 +49,8 @@ public class Brother extends NPC {
             case 6 -> option = "Do you still need help getting into the attic?";
             case 7 -> option = "Do you still need help getting into the office?";
             case 8 -> option = "Did you find the orb?";
+            case 9 -> option = "You have already given me the orb.";
+            case 10 -> option = "Okay.";
             default -> option = "";
         }
         return option;
@@ -38,11 +60,11 @@ public class Brother extends NPC {
         String response;
         switch (pResponse) {
             case 1 -> response = "You must find the tool from the office to unlock the attic door the bedroom.";
-            case 2 -> response = "You must find the officekey in this room and use it to unlock the door.";
+            case 2 -> response = "I'll tell you how to get into an room, just bring me the orb.";
             case 3 -> response = "The orb is in the kitchen.";
             case 4 -> response = "Good luck getting into the attic then.";
             case 5 -> response = "Good luck getting into the office then.";
-            case 6 -> response = "The orb is mysterious and I do not know its purpose. I am glad you found it.";
+            case 6 -> response = "The orb is mysterious and powerful. I am glad you found it.";
             case 7 -> response = "Come back to me when you found the orb, or if you need help finding it.";
             default -> response = "";
         }
@@ -121,28 +143,46 @@ public class Brother extends NPC {
     }
     
     public String getConversation3() {
-    	String[] options = {
-            optionLookup(4),
-            optionLookup(5),
-            optionLookup(3)
-        };
-            
-        int answer = getResponse(optionLookup(8), options);
+        if (hasOrb) {
+        	String[] options = {
+        			optionLookup(10)
+        	};
+        	
+        	int answer = getResponse(optionLookup(9), options);
 
-        switch (answer) {
-        	case 1 -> {
-            	setConversationNumber(0);
-        		return responseLookup(6);
-            }
-            case 2 -> {
-                return responseLookup(7);
-            }
-            case 3 -> {
-            	return responseLookup(3);
-            }
-            default -> {
-            	return "Please input 1, 2, or 3.";
-            }
-        }
+        	switch (answer) {
+        		case 1 -> {
+        			return "You feel stupid as you remember you just gave him the orb.";
+        		}
+        		default -> {
+        			return "You feel stupid as you remember you just gave him the orb.";
+        		}
+        	}
+        	
+        } else {
+        	String[] options = {
+                    optionLookup(4),
+                    optionLookup(5),
+                    optionLookup(3)
+                };
+                    
+                int answer = getResponse(optionLookup(8), options);
+                
+                switch (answer) {
+	        	case 1 -> {
+	            	setConversationNumber(0);
+	        		return responseLookup(6);
+	            }
+	            case 2 -> {
+	                return responseLookup(7);
+	            }
+	            case 3 -> {
+	            	return responseLookup(3);
+	            }
+	            default -> {
+	            	return "Please input 1, 2, or 3.";
+	            }
+        	}
+        }	
     }
 }
