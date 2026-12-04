@@ -5,39 +5,44 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Scanner;
-
 public class Game {
 	public static HashMap<String, String> roomDescriptions = new HashMap<>();
 	public static Room currentRoom;
 	public static HashMap<String, Item> inventory = new HashMap<>();
 	public static String state = "";
 	public static boolean isRunning = true;
-		
+	public static boolean isSitting = false;
+	public static boolean fed = false;
+
 	public static void runGame(String pInput) {
+		// Trims and formats command.
 		String input = pInput.toLowerCase().trim();
-		input = input.replaceAll("\\bthe\\s+", "");
-		input = input.replaceFirst("^(go|talk)\\s+to\\s+", "$1 ");
-		input = input.replaceFirst("^take\\s+off\\b", "takeoff");
+		input = input.replaceFirst("^look\\s+in\\s+", "look ");
+		input = input.replaceAll("\\b(?:to|the)\\s+", "");
 		if (input.isEmpty()) {
 			state = "";
 			return;
 		}
 
+		// Splits the input and derives the action and argument.
 		String[] splitInput = input.split("\\s+");
 		String action = splitInput[0];
 		String argument = splitInput.length > 1 ? splitInput[1] : "";
 
+		// If there is no argument, and it isn't a special command.
 		if (argument.isEmpty()
 				&& !action.equals("save")
 				&& !action.equals("load")
 				&& !action.equals("inventory")
 				&& !action.equals("exit")) {
-			state = "All commands require an argument.";
+			state = "Most commands require an argument.";
 			return;
 		}
 
+		// Switch between all usable arguments.
 		switch (action) {
 			case "exit" -> {
 				isRunning = false;
@@ -45,28 +50,42 @@ public class Game {
 			}
 			case "go" -> state = move(argument);
 			case "take" -> state = takeItem(argument);
-			case "takeoff" -> state = takeOffItem(argument);
 			case "open" -> state = openItem(argument);
 			case "read" -> state = readItem(argument);
 			case "close" -> state = closeItem(argument);
 			case "talk" -> state = talkTo(argument);
 			case "use" -> state = useItem(argument);
-			case "pet" -> state = petItem(argument);
-			case "wear" -> state = wearItem(argument);
-			case "give" -> state = giveItemFromCommand(input);
 			case "inventory" -> state = getInventoryText();
 			case "save" -> state = saveGame();
 			case "load" -> state = loadGame();
-			default -> state = "Unknown command.";
+			case "give" -> state = giveItem(splitInput[1], splitInput[2]);
+			
+			default -> state = uniqueItemCommand(splitInput);
 		}
 	}
 
+	// Print.
 	public static void print(Object pObject) {
 		System.out.println(pObject);
 	}
+
+	// Is player royal?
+	public static boolean isRoyalty() {
+		Item crownItem = inventory.get("crown");
+		boolean isWearingCrown = crownItem instanceof Crown
+				&& ((Crown) crownItem).isWorn();
+		return isSitting || isWearingCrown;
+	}
 	
-	// Move in direction.
+	// Move in direction if there is an exit.
 	public static String move(String pDirection) {
+		if (isSitting) {
+			return "You must stand before you can leave the room.";
+		}
+		if (Saddle.isRidingHorse()) {
+			return "The guard stops you from leaving, you must get off the horse.";
+		}
+
 		Direction direction;
 		
 		switch(pDirection) {
@@ -90,130 +109,123 @@ public class Game {
 	        return "You cannot move that way.";
 	    }
 	}
-	
+
 	// Take an item from currentRoom to inventory.
 	public static String takeItem(String pItemName) {
 	    Item item = currentRoom.getItem(pItemName);
 
 	    if (item == null) {
-	        return "Could not find the " + pItemName;
+	        return inaccessibleItem(pItemName);
+	    } else if (item instanceof Papers && !fed) {
+	        return "You look for the papers but you are too hungry to find anything. Maybe you will find it if you arent searching on an empty stomach.";
 	    } else if (item.isHeavy()) {
 	        return "You cannot lift the " + item.getName();
 	    } else {
-	        addInventoryItem(item);
-	        currentRoom.removeItem(pItemName);
+	        inventory.put(item.getName(), item);
+
+			if (!item.getName().equals("meal")) {
+	        	currentRoom.removeItem(pItemName);
+			}
+			
 	        return "You took " + item.getName() + ".";
 	    }
 	}
-
-	public static void addInventoryItem(Item pItem) {
-		inventory.put(pItem.getName(), pItem);
-	}
-
+	
+	// Calls use if the item permits it.
 	public static String useItem(String pItemName) {
 		Item item = inventory.get(pItemName);
 		if (item == null) {
-			return "You do not have the " + pItemName + ".";
+			return inaccessibleItem(pItemName);
 		}
 		return item.use();
 	}
 
-	public static String wearItem(String pItemName) {
-		Item item = inventory.get(pItemName);
-		if (item == null) {
-			return "You do not have the " + pItemName + ".";
-		}
-		return item.wear();
-	}
-
-	public static String takeOffItem(String pItemName) {
-		Item item = inventory.get(pItemName);
-		if (item == null) {
-			return "You do not have the " + pItemName + ".";
-		}
-		if (item instanceof Crown crown) {
-			return crown.takeOff();
-		}
-		return "You cannot take off the " + pItemName + ".";
-	}
-
-	public static String giveItem(String pItemName, String pRecipientName) {
-		Item offeredItem = inventory.get(pItemName);
-		if (offeredItem == null) {
-			return "You do not have the " + pItemName + ".";
-		}
-		if (currentRoom == null) {
-			return "Could not give an item without a current room.";
-		}
-
-		if (offeredItem instanceof Crown
-				&& currentRoom.getName().equals("The Castle Grounds: ")) {
-			return offeredItem.itemToGive(offeredItem);
-		}
-
-		Item recipient = currentRoom.getItem(pRecipientName);
-		if (recipient != null) {
-			return offeredItem.giveItemTo(recipient);
-		}
-
-		NPC npc = currentRoom.getNPC(pRecipientName);
-		if (offeredItem instanceof Meal
-				&& pRecipientName.equals("guard")
-				&& currentRoom.getName().equals("The Stables: ")) {
-			return offeredItem.giveItemTo(null);
-		}
-		if (npc != null) {
-			return "The " + npc.getName() + " does not accept that.";
-		}
-
-		return "Could not find the " + pRecipientName + " here.";
-	}
-
-	private static String giveItemFromCommand(String pInput) {
-		int separatorIndex = pInput.indexOf(" to ");
-		if (separatorIndex < "give ".length()) {
-			return "Use: give <item> to <recipient>.";
-		}
-
-		String itemName = pInput.substring("give ".length(), separatorIndex).trim();
-		String recipientName = pInput.substring(separatorIndex + " to ".length()).trim();
-		if (itemName.isEmpty() || recipientName.isEmpty()) {
-			return "Use: give <item> to <recipient>.";
-		}
-		return giveItem(itemName, recipientName);
-	}
-
+	// Calls open if the item permits it.
 	public static String openItem(String pItemName) {
 		Item item = getActionItem(pItemName);
-		return item == null ? "Could not find the " + pItemName + "." : item.open();
+		if (item == null) {
+			return inaccessibleItem(pItemName);
+		}
+		return item.open();
 	}
 
+	// Reads an item if the item permits it.
 	public static String readItem(String pItemName) {
 		Item item = getActionItem(pItemName);
-		return item == null ? "Could not find the " + pItemName + "." : item.read();
+		if (item == null) {
+			return inaccessibleItem(pItemName);
+		}
+		String response = item.uniqueCommand("read");
+		return response == null ? item.read() : response;
 	}
 
+	// Closes an item if the item permits it.
 	public static String closeItem(String pItemName) {
 		Item item = getActionItem(pItemName);
-		return item == null ? "Could not find the " + pItemName + "." : item.close();
+		if (item == null) {
+			return inaccessibleItem(pItemName);
+		}
+		return item.close();
 	}
 
+	// Talks to an NPC.
 	public static String talkTo(String pNPC) {
 		NPC npc = currentRoom.getNPC(pNPC);
 		return npc == null ? "Could not find " + pNPC + " in " + currentRoom.getName() + "." : npc.talk();
 	}
-
-	public static String petItem(String pItemName) {
-		Item item = getActionItem(pItemName);
-		return item == null ? "Could not find the " + pItemName + "." : item.pet();
+	
+	// Gives an item to an NPC if they want it.
+	public static String giveItem(String pItem, String pNPC) {
+		NPC npc = currentRoom.getNPC(pNPC);
+		Item item = getActionItem(pItem);
+		if (npc == null) {
+			return "Could not find " + pNPC + " in " + currentRoom.getName() + ".";
+		}
+		if (item == null) {
+			return inaccessibleItem(pItem);
+		}
+		return npc.give(item);
 	}
 
+	// Gets the item from the inventory.
 	private static Item getActionItem(String pItemName) {
 		Item item = currentRoom.getItem(pItemName);
 		if (item == null) {
 			return inventory.get(pItemName);
 		}
 		return item;
+	}
+
+	// Item is not accessible.
+	private static String inaccessibleItem(String pItemName) {
+		return "Could not find the " + pItemName + ".";
+	}
+
+	private static String uniqueItemCommand(String[] pSplitInput) {
+		if (pSplitInput.length < 2) {
+			return "Unknown command.";
+		}
+
+		String pItemName = pSplitInput[pSplitInput.length - 1];
+		String command = String.join(" ", Arrays.copyOfRange(pSplitInput, 0, pSplitInput.length - 1));
+
+		Item item = getActionItem(pItemName);
+		if (item != null) {
+			String response = item.uniqueCommand(command);
+			if (response != null) {
+				return response;
+			}
+		}
+
+		for (Item inventoryItem : inventory.values()) {
+			if (inventoryItem != item) {
+				String response = inventoryItem.uniqueCommand(command);
+				if (response != null) {
+					return response;
+				}
+			}
+		}
+		return "Unknown command.";
 	}
 
 	// Returns the inventory in text for the GUI.

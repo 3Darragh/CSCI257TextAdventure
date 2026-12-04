@@ -55,6 +55,6 @@ public class NPC {
     }
     
     public String give(Item pItem) {
-    	return this + "does not want the " + pItem + ".";
+        return "The " + name + " does not want the " + pItem.getName() + ".";
     }
 }
