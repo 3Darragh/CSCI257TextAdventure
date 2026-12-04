@@ -58,7 +58,6 @@ public class Room implements Serializable {
 	public void addItem(String pString, Item pItem) {
 		itemList.put(pString, pItem);
 	}
-
 	
 	public NPC getNPC(String pName) {
     	return NPCList.get(pName);

@@ -32,74 +32,60 @@ public class World {
 	public static Room buildWorld() {
 		new World();
 		
-		// The Grounds.
-		// ----- Set Exits.
+		// Grounds Exits.
 		grounds.setExit(stables, Direction.WEST);
 		grounds.setExit(quarters, Direction.SOUTH);
 		
-		// Stables.
-		// ----- Set Exits.
+		// Stables Exits.
 		stables.setExit(grounds, Direction.EAST);
 		stables.setExit(hall, Direction.SOUTH);
 		stables.setExit(spire, Direction.UP);
 		
-		// ----- Create Items.
-		Horse horse = new Horse();
-
-		// ----- Add Items.
-		stables.addItem(horse.getName(), horse);
-		
-		// ----- Set Lock.
-		spire.lockRoom();
-		
-		// Quarters.
-		// ----- Set Exits.
+		// Quarters Exits.
 		quarters.setExit(grounds, Direction.NORTH);
 		quarters.setExit(hall, Direction.WEST);
-
-		// ----- Create Items.
-		ThroneKey thronekey = new ThroneKey(throne);
-
-		// ----- Add Items.
-		quarters.addItem(thronekey.getName(), thronekey);
 		
-		// Hall.
+		// Hall Exits.
 		hall.setExit(quarters, Direction.EAST);
 		hall.setExit(stables, Direction.NORTH);
 		hall.setExit(throne, Direction.SOUTH);
 
-		// ----- Create Items.
-		Meal meal = new Meal();
-
-		// ----- Add Items.
-		hall.addItem(meal.getName(), meal);
-		
-		// Spire.
-		// ----- Set Exits.
+		// Spire Exits.
 		spire.setExit(stables, Direction.DOWN);
-
-		// ----- Create Items.
-		Item book = new Item("book", Item.g_NOTHEAVY);
-
-		// ----- Add Items.
-		throne.addItem(book.getName(), book);
-
 		
-		spire.lockRoom();
-		
-		// Throne Room.
-		// ----- Set Exits.
+		// Throne Room Exits. 
 		throne.setExit(hall, Direction.NORTH);
-		
-		// ----- Create Items.
-		Crown crown = new Crown();
-		throne.addItem(crown.getName(), crown);
-		
-		// ----- Add Items.
-		Item throneChair = new Item("throne", Item.g_NOTHEAVY);
-		throne.addItem(throneChair.getName(), throneChair);
 
-		// ----- Set Lock.
+		// Item Creation.
+		Meal meal = new Meal();
+		Saddle saddle = new Saddle();
+		Papers papers = new Papers();
+		Mirror mirror = new Mirror();
+		ThroneChair throneChair = new ThroneChair();
+		Crown crown = new Crown();
+
+		// Item Addition.
+		hall.addItem("meal", meal);
+		stables.addItem("saddle", saddle);
+		quarters.addItem("papers", papers);
+		quarters.addItem("mirror", mirror);
+		throne.addItem("throne", throneChair);
+		throne.addItem("crown", crown);
+
+		// NPC Creation.
+		NPC king = new King();
+		NPC scholar = new Scholar();
+		NPC horse = new Horse();
+		NPC guard = new Guard();
+
+		// NPC Addition.
+		grounds.addNPC("king", king);
+		spire.addNPC("scholar", scholar);
+		stables.addNPC("horse", horse);
+		stables.addNPC("guard", guard);
+
+		// Lock Rooms.
+		spire.lockRoom();
 		throne.lockRoom();
 		
 		return grounds;

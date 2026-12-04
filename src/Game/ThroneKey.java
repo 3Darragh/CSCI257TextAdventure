@@ -1,20 +1,17 @@
 package Game;
 
 public class ThroneKey extends Item {
-    private final Room throneRoom;
-
-    public ThroneKey(Room throneRoom) {
+    public ThroneKey() {
         super("thronekey", g_NOTHEAVY);
-        this.throneRoom = throneRoom;
     }
 
     @Override
     public String use() {
-        if (throneRoom.isRoomLocked()) {
-            throneRoom.unlockRoom();
+        if (Game.currentRoom.getName().equals("The Dining Hall: ") &&
+            Game.currentRoom.getExit(Direction.SOUTH).isRoomLocked()) {
+            Game.currentRoom.getExit(Direction.SOUTH).unlockRoom();
             return "You have unlocked the throne room!";
         }
-
-        return "The throne room is already unlocked.";
+        return "";
     }
 }

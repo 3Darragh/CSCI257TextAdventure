@@ -48,19 +48,7 @@ public class Item implements Serializable {
 		return "You cannot read this item.";
 	}
 
-	public String wear() {
-		return "You cannot wear this item.";
-	}
-
-	public String giveItemTo(Item recipient) {
-		return recipient.itemToGive(this);
-	}
-
-	public String itemToGive(Item offeredItem) {
-		return "The " + name + " does not accept that.";
-	}
-
-	public String pet() {
-		return "You cannot pet this item.";
+	public String uniqueCommand(String pCommand) {
+		return null;
 	}
 }

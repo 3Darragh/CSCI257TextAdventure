@@ -30,13 +30,19 @@ public class Crown extends Item {
     }
 
     @Override
-    public String itemToGive(Item pOfferedItem) {
-	    if (pOfferedItem instanceof Crown
-	            && Game.currentRoom != null
-	            && Game.currentRoom.getName().equals("The Castle Grounds: ")) {
-	        Game.inventory.remove(getName());
-	        return "You gave the crown away in the castle grounds.";
-	    }
-	    return super.itemToGive(pOfferedItem);
-	}
+    public String uniqueCommand(String pCommand) {
+        if ("wear".equals(pCommand)) {
+            if (Game.inventory.get(getName()) != this) {
+                return "You do not have the crown.";
+            }
+            return wear();
+        }
+        if ("takeoff".equals(pCommand)) {
+            if (Game.inventory.get(getName()) != this) {
+                return "You do not have the crown.";
+            }
+            return takeOff();
+        }
+        return null;
+    }
 }
